@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>pH Detective · Mrs Oswald’s Classroom</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f5f3eb;color:#193733;font:16px/1.45 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:22px}header,footer,.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{margin-bottom:18px}h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,54px);letter-spacing:-.065em;line-height:1.1}h1 span{color:#007a68}
+h2{font-size:22px;letter-spacing:-.035em}button,summary{font:inherit;cursor:pointer}
+button{color:inherit;font-weight:700;border:1px solid #819489;border-radius:10px;background:#fffdf6;padding:9px 14px}
+:focus-visible{outline:3px dashed #a63700!important;outline-offset:2px}.layout{display:grid;grid-template-columns:minmax(300px,1fr) minmax(0,1.25fr);gap:16px;align-items:start}
+.panel{background:#fffdf6;border:1px solid #d4d6c9;border-radius:20px;overflow:hidden}.shelf,.controls{padding:18px}
+.samples{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:12px;padding:4px;max-height:540px;overflow:auto}
+.tile{background:#f6f5ed;border-color:#d3d5c9;min-height:88px;padding:7px 3px;line-height:1.15;font-size:14px}.tile[aria-pressed=true]{outline:2px solid #193733;outline-offset:1px}
+.icon{display:block;font-size:24px;margin-bottom:4px}.tag{display:block;width:fit-content;margin:5px auto 0;padding:3px 5px;border-radius:5px;background:#fffdf2e8;color:#193733;font-size:11px}.tag:empty{display:none}
+.bench{display:flex;align-items:center;justify-content:space-between;gap:15px;min-height:174px;padding:22px 26px;color:#fffdf1;background-color:#173e39;background-image:radial-gradient(#39665b 1px,transparent 1px);background-size:16px 16px}
+.bench h2{font-size:clamp(28px,4vw,42px);line-height:1.08;margin:8px 0}.label{font:bold 12px ui-monospace,monospace;letter-spacing:.06em;text-transform:uppercase}.bench .label{color:#c4eacb}
+.glass{flex:0 0 65px;height:88px;border:3px solid #daf5eb;border-top:5px double #daf5eb;border-radius:2px 2px 16px 16px;transform:rotate(5deg);position:relative;overflow:hidden}
+#liquid{position:absolute;inset:40% 0 0;background:#93bcba}.glass:after{content:'';position:absolute;top:10px;right:0;width:13px;height:45px;background:repeating-linear-gradient(transparent 0 9px,#e8fff6 9px 11px)}
+.choices{display:flex;gap:8px;margin-top:10px}.choices button{flex:1;padding:12px 4px}.choices button:nth-child(1){background:#ffbd9c}.choices button:nth-child(2){background:#bce7aa}.choices button:nth-child(3){background:#c9c2ff}
+.scale{margin:28px 7px 0;position:relative}#track{height:16px;border-radius:6px}#pin{position:absolute;top:-20px;transform:translateX(-50%)}.ticks{display:flex;justify-content:space-between;font:bold 13px ui-monospace,monospace;margin-top:4px}
+.result{margin-top:17px;background:#f0f1e6;border-left:4px solid #43766b;border-radius:9px;padding:13px}.result p{margin-top:4px}#next{margin-top:12px;background:#194f44;color:white}
+footer{margin:15px 2px;align-items:baseline}details{max-width:660px}summary{font-weight:700}details p{margin-top:6px}[hidden]{display:none!important}
+@media(max-width:720px){main{padding:12px}.layout{grid-template-columns:1fr}.samples{grid-template-columns:repeat(4,minmax(0,1fr));max-height:185px}.tile{font-size:12px}.shelf,.controls{padding:13px}.bench{min-height:120px;padding:16px}}
+@media(max-width:400px){.samples{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style></head>
+<body><main>
+<header><div><h1><span>pH</span> Detective</h1><p>Choose a sample. Make a prediction. Run the test.</p></div><button id="save">↓ Save offline game</button></header>
+<div class="layout">
+<section class="panel shelf" aria-label="Sample shelf"><div class="row"><h2>Sample shelf</h2><b class="label" id="count"></b></div><div class="samples" id="shelf"></div></section>
+<section class="panel" aria-label="Virtual test bench"><div class="bench"><div><span class="label" id="number"></span><h2 id="name"></h2><span id="reading"></span></div><div class="glass" aria-hidden="true"><div id="liquid"></div></div></div>
+<div class="controls"><div id="predict"><h2>What will the indicator show?</h2><div class="choices"><button>Acidic</button><button>Neutral</button><button>Basic</button></div></div>
+<div class="scale" aria-label="pH scale from zero to fourteen"><span id="pin" hidden aria-hidden="true">▼</span><div id="track"></div><div class="ticks"><span>0</span><span>7</span><span>14</span></div></div>
+<div class="result" aria-live="polite" aria-atomic="true"><strong id="verdict"></strong><p id="why"></p><b id="finish"></b></div>
+<button id="next" hidden>Test another sample →</button></div></section></div>
+<footer><details><summary>Field guide · How pH works</summary><p>At 25 °C, a pH below 7 is acidic, 7 is neutral, and a pH above 7 is basic. Each step down represents ten times the hydrogen ion activity. Compare lemon juice at pH 2 with black coffee at pH 5. The three-step gap represents a factor of 1,000.</p>
+<p>The colors model a universal indicator. Each reading represents one example. Brand, concentration, temperature, and freshness can change real measurements.</p></details><b id="score"></b></footer></main>
+<script>
+const samples = [
+  ["🍋","Lemon juice",2,"Citric acid gives lemon juice its tart flavor. A pH of 2 means ten times the hydrogen ion activity of a sample at pH 3."],
+  ["🥛","Milk",6.6,"Fresh milk sits just below neutral. Even a small step below 7 makes a sample acidic."],
+  ["🥄","Baking soda solution",8.3,"Bicarbonate can accept hydrogen ions from water, leaving the solution mildly basic."],
+  ["💧","Pure water",7,"At 25 °C, pure water contains equal concentrations of hydronium and hydroxide ions."],
+  ["🥤","Cola",2.5,"Many colas contain phosphoric acid. Sweetness can mask acidity."],
+  ["🫧","Bar soap solution",10,"Traditional bar soap contains fatty acid salts that can produce hydroxide ions in water."],
+  ["🍶","White vinegar",3,"Acetic acid in vinegar donates hydrogen ions to water."],
+  ["🌊","Seawater",8.1,"Surface seawater is typically mildly basic. Dissolved bicarbonate and carbonate help buffer its pH."],
+  ["🧽","Household ammonia",11.5,"Ammonia accepts a hydrogen ion from water, forming ammonium and leaving hydroxide behind."],
+  ["🧂","Pure salt water",7,"Pure sodium chloride dissolved in pure water leaves its pH near neutral. Seawater contains other dissolved substances too."],
+  ["☕","Black coffee",5,"Organic acids in brewed coffee put it on the acidic side. Beans and brewing method affect its reading."],
+  ["🥚","Egg white",7.8,"Fresh egg white is mildly basic. As carbon dioxide escapes during storage, its pH can rise."],
+  ["🍊","Orange juice",3.5,"Citric acid makes orange juice acidic, even when the fruit tastes sweet."],
+  ["🥛","Milk of magnesia",10.5,"This antacid contains magnesium hydroxide. Its hydroxide ions can neutralize acid."],
+  ["🍅","Tomato juice",4.3,"Tomatoes contain citric and malic acids. The proportions change with variety and ripeness."],
+  ["🧺","Borax solution",9.2,"Dissolved borax produces a basic solution. Compare its reading with baking soda to see which sample is more alkaline."],
+  ["🍏","Apple juice",3.5,"Malic acid contributes to the tartness of apples. This sample matches the orange juice’s pH despite containing a different mix of acids."],
+  ["🍈","Lime juice",2.2,"Limes are rich in citric acid. The fruit’s green color gives no clue to its indicator color."],
+  ["🍳","Egg yolk",6.2,"The yolk is slightly acidic. Test the egg white to see how parts of one egg can fall on opposite sides of neutral."],
+  ["🍊","Grapefruit juice",3.1,"Citric acid contributes to grapefruit juice’s acidity. Its characteristic bitterness is a separate taste."]
+];
+const $ = id => document.getElementById(id);
+const colors = ["#dc556b","#f16b62","#fa7964","#fb945e","#f6ab57","#edc356","#b9cf68","#82cd78","#58c0a4","#47b4b7","#64a2d3","#8294db","#9a8cdb","#ac81cb","#ba77c5"];
+const guesses = new Map();
+let active = 0;
+const category = value => value < 7 ? "Acidic" : value > 7 ? "Basic" : "Neutral";
+function indicator(value) {
+  const lower = Math.floor(value);
+  const channels = [1,3,5].map(offset => {
+    const a = parseInt(colors[lower].slice(offset,offset+2),16);
+    const b = parseInt(colors[Math.min(14,lower+1)].slice(offset,offset+2),16);
+    return Math.round(a+(b-a)*(value-lower));
+  });
+  return "rgb("+channels.join(",")+")";
+}
+function render() {
+  const [,name,value,explanation] = samples[active];
+  const tested = guesses.has(active);
+  const actual = category(value);
+  const done = guesses.size === samples.length;
+  const points = [...guesses].filter(([i,g]) => category(samples[i][2]) === g).length;
+  $("count").textContent = guesses.size+" / "+samples.length+" tested";
+  $("score").textContent = "First guesses correct · "+points+"/"+guesses.size;
+  $("number").textContent = "Virtual bench / Sample "+String(active+1).padStart(2,"0");
+  $("name").textContent = name;
+  $("reading").textContent = tested ? "Indicator reading · pH "+value.toFixed(1) : "Indicator ready";
+  $("liquid").style.background = tested ? indicator(value) : "#93bcba";
+  $("predict").hidden = tested;
+  $("pin").hidden = !tested;
+  $("pin").style.left = (value/14*100)+"%";
+  $("next").hidden = !tested;
+  $("next").textContent = done ? "Play a new round ↻" : "Test another sample →";
+  $("verdict").textContent = tested
+    ? (guesses.get(active) === actual ? "Correct! " : "You guessed "+guesses.get(active).toLowerCase()+". ")+name+" is "+actual.toLowerCase()+"."
+    : "Your prediction runs the test.";
+  $("why").textContent = tested ? explanation : "Choose acidic, neutral, or basic to reveal this sample’s pH.";
+  $("finish").textContent = done ? "Case closed! You identified "+points+" of "+samples.length+" on your first guess." : "";
+  [...$("shelf").children].forEach((tile,i) => {
+    const [,item,pH] = samples[i];
+    const revealed = guesses.has(i);
+    const label = revealed ? category(pH)+" · pH "+pH.toFixed(1) : "";
+    tile.style.backgroundColor = revealed ? indicator(pH) : "";
+    tile.querySelector(".tag").textContent = label;
+    tile.setAttribute("aria-pressed",String(i === active));
+    tile.setAttribute("aria-label",item+", "+(label || "untested"));
+  });
+}
+$("track").style.background = "linear-gradient(90deg,"+colors.join(",")+")";
+$("shelf").replaceChildren();
+samples.forEach(([icon,name],i) => {
+  const tile = document.createElement("button");
+  tile.className = "tile";
+  const picture = document.createElement("span");
+  picture.className = "icon";
+  picture.setAttribute("aria-hidden","true");
+  picture.textContent = icon;
+  const tag = document.createElement("span");
+  tag.className = "tag";
+  tile.append(picture,name,tag);
+  tile.onclick = () => { active = i; render(); };
+  $("shelf").append(tile);
+});
+document.querySelectorAll(".choices button").forEach(button => {
+  button.onclick = () => {
+    if (guesses.has(active)) return;
+    guesses.set(active,button.textContent);
+    render();
+    $("next").focus();
+  };
+});
+$("next").onclick = () => {
+  if (guesses.size === samples.length) {
+    guesses.clear();
+    active = 0;
+  } else {
+    do { active = (active+1)%samples.length; } while (guesses.has(active));
+  }
+  render();
+  const tile = $("shelf").children[active];
+  $("shelf").scrollTop += tile.getBoundingClientRect().top-$("shelf").getBoundingClientRect().top-4;
+  document.querySelector(".choices button").focus({preventScroll:true});
+};
+$("save").onclick = () => {
+  const copy = document.documentElement.cloneNode(true);
+  copy.querySelector("#shelf").replaceChildren();
+  const blob = new Blob(["<!doctype html>\n",copy.outerHTML],{type:"text/html;charset=utf-8"});
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = "pH-Detective-20.html";
+  document.body.append(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url),30000);
+};
+render();
+</script></body></html>
